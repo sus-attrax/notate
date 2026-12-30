@@ -59,19 +59,23 @@ function Microphone({ guard }: { guard: Guard }) {
     setResult(null);
     setSeconds(0);
     setRecorder(r);
-    const { blob, elapsed } = await r.finished;
+    const { blob, elapsed, gaps } = await r.finished;
     setRecorder(null);
     const url = URL.createObjectURL(blob);
     setResult({ url, text: 'Aufnahme wird geprüft …' });
     const dur = await audioDuration(blob);
-    const ok = Math.abs(dur - elapsed) < 2;
-    setResult({ url, text: `${ok ? '✓ Vollständig' : '✗ Es fehlt etwas'}: ${dur.toFixed(0)} von ${elapsed.toFixed(0)} Sekunden` });
+    const ok = Math.abs(dur - elapsed) < 2 && !gaps.length;
+    const off = gaps.map((g) => ` Ab ${g.at.toFixed(0)} s war der Bildschirm ${g.dur.toFixed(0)} s aus.`).join('');
+    setResult({
+      url,
+      text: `${ok ? '✓ Vollständig' : '✗ Hier fehlt vermutlich etwas'}: ${dur.toFixed(0)} von ${elapsed.toFixed(0)} Sekunden.${off}`,
+    });
   });
 
   return (
     <section>
       <h2>1. Mikrofon</h2>
-      <p>REC antippen, spielen, Bildschirm für 20 Sekunden sperren, weiterspielen, dann Stopp.</p>
+      <p>REC antippen und das Handy zwei Minuten liegen lassen. Der Bildschirm muss anbleiben.</p>
       {recorder ? (
         <button class="rec" onClick={() => recorder.stop()}>
           ■ Stopp · {seconds} s

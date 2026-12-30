@@ -12,6 +12,28 @@ test('Aufnahme ist vollständig und abspielbar', async ({ page }) => {
   await expect(page.getByRole('status')).toContainText('✓ Vollständig');
 });
 
+test('hält den Bildschirm an und meldet eine Unterbrechung', async ({ page }) => {
+  await page.evaluate(() => {
+    const log: string[] = ((window as any).log = []);
+    Object.defineProperty(navigator, 'wakeLock', {
+      value: { request: async () => (log.push('an'), { release: async () => void log.push('aus') }) },
+    });
+  });
+  const setVisibility = (state: string) =>
+    page.evaluate((s) => {
+      Object.defineProperty(document, 'visibilityState', { value: s, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, state);
+  await page.getByRole('button', { name: 'REC' }).click();
+  await expect(page.getByRole('button', { name: /Stopp · 1 s/ })).toBeVisible();
+  await setVisibility('hidden');
+  await page.waitForTimeout(1000);
+  await setVisibility('visible');
+  await page.getByRole('button', { name: /Stopp/ }).click();
+  await expect(page.getByRole('status')).toContainText('war der Bildschirm 1 s aus');
+  expect(await page.evaluate(() => (window as any).log)).toEqual(['an', 'an', 'aus']);
+});
+
 test('Backup des Prototyps einlesen, sichern, nach Neustart noch da', async ({ page }) => {
   const backup = {
     app: 'notate',
