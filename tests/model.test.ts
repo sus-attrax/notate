@@ -6,7 +6,7 @@ import { emptyScore, isListedRecording, newEntry } from '../src/model/entry';
 import { History } from '../src/model/history';
 import type { BackupV1 } from '../src/model/importV1';
 import type { Score } from '../src/model/types';
-import { setPickup, usedBars } from '../src/notation/score';
+import { changeMeter, setBarline, setPickup, usedBars, visibleBars } from '../src/notation/score';
 import { Store } from '../src/storage/db';
 import { n } from './helpers';
 
@@ -123,26 +123,31 @@ describe('Eigenes Backup', () => {
 });
 
 describe('Rückgängig', () => {
-  const withNotes = (count: number): Score => ({ ...emptyScore(), notes: Array.from({ length: count }, (_, i) => n(i, 1)) });
+  const withNotes = (count: number) => ({
+    ...emptyScore(),
+    notes: Array.from({ length: count }, (_, i) => n(i, 1)),
+  });
+  const snap = (score: Score) => ({ score, meter: '4/4' as const, key: 0 });
   it('geht mehrstufig zurück, je Eintrag getrennt', () => {
     const h = new History();
-    h.record('a', withNotes(0), withNotes(1));
-    h.record('a', withNotes(1), withNotes(2));
-    h.record('b', withNotes(5), withNotes(6));
-    expect(h.undo('a')).toEqual(withNotes(1));
-    expect(h.undo('a')).toEqual(withNotes(0));
+    h.record('a', snap(withNotes(0)), snap(withNotes(1)));
+    h.record('a', snap(withNotes(1)), snap(withNotes(2)));
+    h.record('b', snap(withNotes(5)), snap(withNotes(6)));
+    expect(h.undo('a')).toEqual(snap(withNotes(1)));
+    expect(h.undo('a')).toEqual(snap(withNotes(0)));
     expect(h.undo('a')).toBeNull();
     expect(h.canUndo('b')).toBe(true);
   });
-  it('umfasst Akkorde, Taktstriche und Formteile', () => {
+  it('umfasst Akkorde, Taktstriche, Formteile, Takt- und Tonart', () => {
     const h = new History();
-    const before: Score = { ...withNotes(1), chords: { 0: ['C', '', '', ''] }, barlines: { 1: 'e' }, marks: { 0: 'A' } };
-    h.record('a', before, emptyScore());
+    const score: Score = { ...withNotes(1), chords: { 0: ['C', '', '', ''] }, barlines: { 1: 'e' }, marks: { 0: 'A' } };
+    const before = { score, meter: '3/4' as const, key: 2 };
+    h.record('a', before, snap(emptyScore()));
     expect(h.undo('a')).toEqual(before);
   });
   it('merkt sich nichts, wenn sich nichts geändert hat', () => {
     const h = new History();
-    h.record('a', withNotes(1), withNotes(1));
+    h.record('a', newEntry('theme', 'alt'), newEntry('theme', 'neuer Titel'));
     expect(h.canUndo('a')).toBe(false);
   });
 });
@@ -166,5 +171,19 @@ describe('Auftakt', () => {
   it('zählt benutzte Takte', () => {
     expect(usedBars(emptyScore(), '4/4')).toBe(1);
     expect(usedBars({ ...emptyScore(), chords: { 4: ['C', '', '', ''] } }, '4/4')).toBe(5);
+  });
+  it('hält immer einen leeren Takt zum Weiterschreiben bereit', () => {
+    expect(visibleBars(emptyScore(), '4/4')).toBe(8);
+    expect(visibleBars({ ...emptyScore(), notes: [n(28, 4)] }, '4/4')).toBe(9);
+  });
+  it('bleibt beim Wechsel der Taktart vor dem ersten vollen Takt', () => {
+    const s: Score = { ...emptyScore(), pickup: 48, notes: [n(3, 1), n(4, 1)] };
+    expect(changeMeter(s, '4/4', '3/4').notes.map((x) => x.t / 48)).toEqual([2, 3]);
+    expect(changeMeter({ ...s, pickup: 0 }, '4/4', '3/4').notes).toEqual(s.notes);
+  });
+  it('Taktstriche lassen sich setzen und entfernen', () => {
+    const s = setBarline(emptyScore(), 2, 'e');
+    expect(s.barlines).toEqual({ 2: 'e' });
+    expect(setBarline(s, 2, '').barlines).toEqual({});
   });
 });

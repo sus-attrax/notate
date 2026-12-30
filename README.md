@@ -1,7 +1,9 @@
 # Notate
 
 App für das Handy, um musikalische Ideen festzuhalten: Aufnahmen, Notenskizzen, Akkorde.
-Alle Daten bleiben auf dem Gerät. Zum Installieren auf Android:
+Alle Daten bleiben auf dem Gerät. Die Notenzeichen stammen aus Bravura (SIL Open Font License, siehe `licenses/`).
+
+Zum Installieren auf Android:
 
 1. <https://sus-attrax.github.io/notate/> in Chrome öffnen.
 2. Menü (⋮) → „Zum Startbildschirm hinzufügen“ → „Installieren“.

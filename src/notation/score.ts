@@ -1,4 +1,4 @@
-import type { Score } from '../model/types';
+import type { Barline, Score } from '../model/types';
 import { barLength, pickupSkip, Q, type Meter } from './time';
 
 /** Letzter Takt mit Noten oder Akkorden, mindestens 1. */
@@ -47,4 +47,25 @@ export function setPickup(score: Score, pickup: number, meter: Meter): Score | n
   }
   const pickupEmpty = !score.notes.some((n) => n.t < len) && !score.chords[0]?.some(Boolean);
   return { ...(had && filled && pickupEmpty ? shiftBars(score, -1, meter) : score), pickup: 0 };
+}
+
+/** Sichtbare Takte: am Ende steht immer ein leerer Takt zum Weiterschreiben. */
+export function visibleBars(score: Score, meter: Meter): number {
+  const len = barLength(meter);
+  const end = score.notes.reduce((max, n) => Math.max(max, n.t + n.l), 0);
+  return Math.max(4, score.barCount, Math.ceil(end / len) + 1);
+}
+
+/** Andere Taktart: Die Noten bleiben, wo sie sind, nur die Taktstriche rücken. */
+export function changeMeter(score: Score, from: Meter, to: Meter): Score {
+  const oldSkip = pickupSkip(score.pickup, from);
+  if (!oldSkip) return score;
+  const pickup = score.pickup < barLength(to) ? score.pickup : 0;
+  const move = pickupSkip(pickup, to) - oldSkip; // der Auftakt bleibt vor dem ersten vollen Takt
+  return { ...score, pickup, notes: score.notes.map((n) => ({ ...n, t: n.t + move })) };
+}
+
+export function setBarline(score: Score, index: number, line: Barline | ''): Score {
+  const { [index]: _, ...rest } = score.barlines;
+  return { ...score, barlines: line ? { ...rest, [index]: line } : rest };
 }

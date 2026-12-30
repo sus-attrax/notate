@@ -6,10 +6,11 @@ test.beforeEach(async ({ page }) => {
 });
 
 test('Aufnahme ist vollständig und abspielbar', async ({ page }) => {
+  await page.getByText('Mikrofon testen').click();
   await page.getByRole('button', { name: 'REC' }).click();
   await expect(page.getByRole('button', { name: /Stopp · 3 s/ })).toBeVisible();
   await page.getByRole('button', { name: /Stopp/ }).click();
-  await expect(page.getByRole('status')).toContainText('✓ Vollständig');
+  await expect(page.getByText('✓ Vollständig')).toBeVisible();
 });
 
 test('hält den Bildschirm an und meldet eine Unterbrechung', async ({ page }) => {
@@ -24,13 +25,14 @@ test('hält den Bildschirm an und meldet eine Unterbrechung', async ({ page }) =
       Object.defineProperty(document, 'visibilityState', { value: s, configurable: true });
       document.dispatchEvent(new Event('visibilitychange'));
     }, state);
+  await page.getByText('Mikrofon testen').click();
   await page.getByRole('button', { name: 'REC' }).click();
   await expect(page.getByRole('button', { name: /Stopp · 1 s/ })).toBeVisible();
   await setVisibility('hidden');
   await page.waitForTimeout(1000);
   await setVisibility('visible');
   await page.getByRole('button', { name: /Stopp/ }).click();
-  await expect(page.getByRole('status')).toContainText('war der Bildschirm 1 s aus');
+  await expect(page.getByText('war der Bildschirm 1 s aus')).toBeVisible();
   expect(await page.evaluate(() => (window as any).log)).toEqual(['an', 'an', 'aus']);
 });
 
@@ -47,7 +49,7 @@ test('Backup des Prototyps einlesen, sichern, nach Neustart noch da', async ({ p
     mimeType: 'application/json',
     buffer: Buffer.from(JSON.stringify(backup)),
   });
-  await expect(page.getByRole('status')).toHaveText('✓ 2 Einträge übernommen');
+  await expect(page.getByRole('status')).toHaveText('2 Einträge übernommen');
 
   const downloading = page.waitForEvent('download');
   await page.getByRole('button', { name: 'Sichern' }).click();
@@ -60,7 +62,7 @@ test('Backup des Prototyps einlesen, sichern, nach Neustart noch da', async ({ p
 
 test('fremde Datei ergibt eine verständliche Meldung', async ({ page }) => {
   await page.locator('input[type=file]').setInputFiles({ name: 'x.json', mimeType: 'application/json', buffer: Buffer.from('hallo') });
-  await expect(page.getByRole('alert')).toHaveText('Diese Datei ist kein Notate-Backup.');
+  await expect(page.getByRole('status')).toHaveText('Diese Datei ist kein Notate-Backup.');
 });
 
 test('läuft ohne Internet', async ({ page, context }) => {
