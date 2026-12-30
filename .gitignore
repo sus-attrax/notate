@@ -1,0 +1,7 @@
+node_modules/
+dist/
+*.local
+# Backups enthalten private Aufnahmen und gehören nie ins Repo
+*Backup*.json
+test-results/
+playwright-report/
